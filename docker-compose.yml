@@ -1,0 +1,84 @@
+# Whole system on one machine:  docker compose up --build
+#   Frontend  http://localhost:8081
+#   API       http://localhost:8080      (health: /health, Hangfire: /hangfire)
+#   Mailpit   http://localhost:8025      (catches every email the system sends)
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: taskflow
+      POSTGRES_USER: taskflow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-taskflow}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taskflow -d taskflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "8025:8025"   # web UI
+      - "1025:1025"   # SMTP
+
+  api:
+    build:
+      context: .
+      dockerfile: src/TaskFlow.API/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=taskflow;Username=taskflow;Password=${POSTGRES_PASSWORD:-taskflow}
+      ConnectionStrings__Redis: redis:6379
+      Jwt__Secret: ${JWT_SECRET:?Set JWT_SECRET in .env (at least 32 characters)}
+      Seed__AdminEmail: ${ADMIN_EMAIL:-admin@taskflow.local}
+      Seed__AdminPassword: ${ADMIN_PASSWORD:-Admin@12345}
+      Email__Enabled: "true"
+      Email__Host: mailpit
+      Email__Port: "1025"
+      Email__UseStartTls: "false"
+      Hangfire__DashboardUser: ${HANGFIRE_USER:-admin}
+      Hangfire__DashboardPassword: ${HANGFIRE_PASSWORD:-admin}
+      Cors__AllowedOrigins__0: http://localhost:8081
+    volumes:
+      - uploads:/data/uploads
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:8080
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "8081:80"
+
+volumes:
+  pgdata:
+  uploads:

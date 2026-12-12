@@ -1,0 +1,83 @@
+@import "tailwindcss";
+@import "@fontsource-variable/bricolage-grotesque/index.css";
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+
+/*
+  Design tokens.
+  Colour carries one job: the state of work. Everything else stays in ink, grey and one petrol-teal brand colour.
+    created   - hollow slate        assigned    - solid slate
+    in progress - cobalt            under review - amber (someone has to act)
+    completed - green               cancelled   - faded slate
+*/
+@theme {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "IBM Plex Sans", ui-sans-serif, sans-serif;
+
+  --color-ink: #17212b;
+  --color-ink-soft: #4a5967;
+  --color-ink-faint: #75828f;
+
+  --color-canvas: #edf0f2;
+  --color-surface: #ffffff;
+  --color-line: #d6dce2;
+  --color-line-soft: #e6eaee;
+
+  --color-rail: #0c2b33;
+  --color-rail-line: #1b414b;
+  --color-rail-text: #b9ced2;
+  --color-rail-accent: #7fd1c7;
+
+  --color-brand: #0f5e63;
+  --color-brand-strong: #0a4a4f;
+  --color-brand-soft: #dcebec;
+
+  --color-st-created: #9aa5b1;
+  --color-st-assigned: #5d6c7b;
+  --color-st-progress: #3563e9;
+  --color-st-review: #c98a12;
+  --color-st-done: #2e8b57;
+  --color-st-cancelled: #b9c1ca;
+
+  --color-danger: #b42318;
+  --color-danger-soft: #fbe9e7;
+  --color-warn-soft: #fbf0d9;
+  --color-ok-soft: #e0f1e7;
+  --color-info-soft: #e3eafd;
+
+  --radius-control: 6px;
+  --radius-panel: 8px;
+  --radius-sheet: 14px;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--color-ink);
+    background: var(--color-canvas);
+    -webkit-font-smoothing: antialiased;
+  }
+  body { margin: 0; min-height: 100vh; }
+  h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.01em; font-weight: 600; }
+  h1 { font-size: 1.75rem; line-height: 2.1rem; }
+  h2 { font-size: 1.2rem; line-height: 1.6rem; }
+  h3 { font-size: 1rem; line-height: 1.4rem; }
+  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+  button, a { -webkit-tap-highlight-color: transparent; }
+  ::selection { background: var(--color-brand-soft); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* The only decorative motion: a sheet/modal answering the click that opened it. */
+@keyframes sheet-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes drawer-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.anim-sheet { animation: sheet-in 160ms ease-out; }
+.anim-drawer { animation: drawer-in 180ms ease-out; }
+.anim-fade { animation: fade-in 140ms ease-out; }
