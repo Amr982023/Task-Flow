@@ -11,6 +11,7 @@ import { Field, Select, TextInput } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Pagination } from '@/components/ui/Pagination'
+import { Section } from '@/components/ui/Section'
 import { Spinner } from '@/components/ui/Spinner'
 import { useAction } from '@/hooks/useAction'
 import { useCurrentUser } from '@/hooks/useAuth'
@@ -57,7 +58,7 @@ export function UsersPage() {
         actions={<Button onClick={() => setCreating(true)}><Plus className="h-4 w-4" aria-hidden /> New user</Button>}
       />
 
-      <div className="mb-4 flex flex-wrap gap-3">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
         <TextInput className="max-w-64" placeholder="Search by name or email" value={search} onChange={(e) => { setSearch(e.target.value); setPageNumber(1) }} aria-label="Search users" />
         <Select className="max-w-40" value={activeFilter} onChange={(e) => { setActiveFilter(e.target.value); setPageNumber(1) }} aria-label="Filter by status">
           <option value="">All accounts</option><option value="true">Active</option><option value="false">Deactivated</option>
@@ -69,18 +70,20 @@ export function UsersPage() {
       {query.data && (query.data.items.length === 0 ? (
         <EmptyState title="No users found" description="Try a different search, or create the account the person will sign in with." />
       ) : (
-        <>
+        <Section flush>
           <ul className="divide-y divide-line-soft">
             {query.data.items.map((u) => (
-              <li key={u.id} className="flex flex-wrap items-center gap-3 py-3">
-                <Avatar name={u.fullName} size={36} />
+              <li key={u.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
+                <Avatar name={u.fullName} size={32} />
                 <div className="min-w-0 flex-1">
-                  <p className={u.isActive ? 'truncate font-medium' : 'truncate font-medium text-ink-faint'}>{u.fullName}{!u.isActive && ' (deactivated)'}</p>
-                  <p className="truncate text-[13px] text-ink-faint">{u.email}{u.phone ? ` · ${u.phone}` : ''}</p>
+                  <p className={u.isActive ? 'truncate text-[12.5px] font-medium' : 'truncate text-[12.5px] font-medium text-ink-faint'}>{u.fullName}{!u.isActive && ' (deactivated)'}</p>
+                  <p className="truncate text-[11.5px] text-ink-faint">{u.email}{u.phone ? ` · ${u.phone}` : ''}</p>
                 </div>
-                <Select className="w-40" aria-label={`System role of ${u.fullName}`} value={u.systemRole} disabled={u.id === me?.id} onChange={(e) => changeRole.mutate({ user: u, role: e.target.value as SystemRole })}>
-                  {(Object.keys(systemRoleLabel) as SystemRole[]).map((r) => <option key={r} value={r}>{systemRoleLabel[r]}</option>)}
-                </Select>
+                <div className="w-40 shrink-0">
+                  <Select aria-label={`System role of ${u.fullName}`} value={u.systemRole} disabled={u.id === me?.id} onChange={(e) => changeRole.mutate({ user: u, role: e.target.value as SystemRole })}>
+                    {(Object.keys(systemRoleLabel) as SystemRole[]).map((r) => <option key={r} value={r}>{systemRoleLabel[r]}</option>)}
+                  </Select>
+                </div>
                 <Button variant="secondary" size="sm" onClick={() => setEditing(u)}>Edit</Button>
                 <Button variant="ghost" size="sm" disabled={u.id === me?.id && u.isActive} onClick={() => setActive.mutate({ user: u, isActive: !u.isActive })}>
                   {u.isActive ? 'Deactivate' : 'Activate'}
@@ -88,8 +91,8 @@ export function UsersPage() {
               </li>
             ))}
           </ul>
-          <Pagination page={query.data} onChange={setPageNumber} />
-        </>
+          <div className="px-4 pb-3"><Pagination page={query.data} onChange={setPageNumber} /></div>
+        </Section>
       ))}
 
       <CreateUserModal open={creating} onClose={() => setCreating(false)} />

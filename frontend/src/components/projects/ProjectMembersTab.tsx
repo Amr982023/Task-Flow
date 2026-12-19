@@ -68,7 +68,7 @@ export function ProjectMembersTab({ project, permissions, isAdmin }: Props) {
       {query.data && (members.length === 0 ? (
         <EmptyState title="No members yet" description="Add people to the project and give each one a role." />
       ) : (
-        <ul className="divide-y divide-line-soft">
+        <ul className="card divide-y divide-line-soft px-4">
           {members.map((m) => (
             <li key={m.userId} className="flex flex-wrap items-center gap-3 py-3">
               <Avatar name={m.fullName} size={34} />
@@ -80,15 +80,16 @@ export function ProjectMembersTab({ project, permissions, isAdmin }: Props) {
               </div>
 
               {m.isActive && permissions.canManageMembers ? (
-                <Select
-                  className="w-44"
-                  aria-label={`Role of ${m.fullName}`}
-                  value={m.role}
-                  disabled={m.role === 'ProjectManager' && !isAdmin}
-                  onChange={(e) => changeRole.mutate({ userId: m.userId, role: e.target.value as ProjectRole })}
-                >
-                  {roleOptions(m.role).map((r) => <option key={r} value={r}>{projectRoleLabel[r]}</option>)}
-                </Select>
+                <div className="w-44 shrink-0">
+                  <Select
+                    aria-label={`Role of ${m.fullName}`}
+                    value={m.role}
+                    disabled={m.role === 'ProjectManager' && !isAdmin}
+                    onChange={(e) => changeRole.mutate({ userId: m.userId, role: e.target.value as ProjectRole })}
+                  >
+                    {roleOptions(m.role).map((r) => <option key={r} value={r}>{projectRoleLabel[r]}</option>)}
+                  </Select>
+                </div>
               ) : (
                 <span className="text-sm text-ink-soft">{projectRoleLabel[m.role]}</span>
               )}

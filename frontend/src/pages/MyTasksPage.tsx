@@ -1,53 +1,94 @@
 import { useQuery } from '@tanstack/react-query'
+import { LayoutGrid, List } from 'lucide-react'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { tasksApi } from '@/api/tasks'
+import { TaskBoard } from '@/components/board/TaskBoard'
 import { TaskTable } from '@/components/tasks/TaskTable'
+import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ErrorNotice } from '@/components/ui/ErrorNotice'
-import { Checkbox, Select, TextInput } from '@/components/ui/Field'
+import { TextInput } from '@/components/ui/Field'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Pagination } from '@/components/ui/Pagination'
 import { Spinner } from '@/components/ui/Spinner'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
-import { allTaskStatuses, taskStatusLabel } from '@/lib/labels'
 import { qk } from '@/lib/queryKeys'
-import type { ProjectTaskStatus } from '@/types/enums/ProjectTaskStatus'
 
 export function MyTasksPage() {
-  const [status, setStatus] = useState<ProjectTaskStatus | ''>('')
+  const [params] = useSearchParams()
+  const [search, setSearch] = useState(params.get('search') ?? '')
   const [overdue, setOverdue] = useState(false)
-  const [search, setSearch] = useState('')
+  const [view, setView] = useState<'board' | 'list'>('board')
   const [pageNumber, setPageNumber] = useState(1)
   const debouncedSearch = useDebouncedValue(search)
 
-  const params = { status: status || undefined, overdue: overdue || undefined, search: debouncedSearch || undefined, pageNumber, pageSize: 20 }
-  const query = useQuery({ queryKey: qk.myTasks(params), queryFn: () => tasksApi.listMine(params) })
+  const query = useQuery({
+    queryKey: qk.myTasks({ search: debouncedSearch, overdue, pageNumber, view }),
+    queryFn: () => tasksApi.listMine({
+      search: debouncedSearch || undefined,
+      overdue: overdue || undefined,
+      pageNumber,
+      pageSize: view === 'board' ? 200 : 20,
+    }),
+  })
+
+  const reset = (fn: () => void) => { fn(); setPageNumber(1) }
 
   return (
     <>
-      <PageHeader title="My tasks" description="Everything assigned to you, across all your projects. Open tasks come first." />
+      <PageHeader
+        title="My tasks"
+        description="Everything assigned to you, across all your projects. Each card sits in the state it is in."
+        actions={
+          <div className="inline-flex items-center gap-0.5 rounded-[10px] bg-shell p-[3px]">
+            {([['board', 'Board', LayoutGrid], ['list', 'List', List]] as const).map(([id, label, Icon]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => reset(() => setView(id))}
+                aria-pressed={view === id}
+                className={
+                  view === id
+                    ? 'flex items-center gap-1.5 rounded-[7px] bg-surface px-2.5 py-1.5 text-[12px] font-medium text-ink shadow-[0_1px_2px_rgba(16,24,40,0.08)]'
+                    : 'flex items-center gap-1.5 rounded-[7px] px-2.5 py-1.5 text-[12px] font-medium text-ink-faint hover:text-ink'
+                }
+              >
+                <Icon className="h-3.5 w-3.5" aria-hidden /> {label}
+              </button>
+            ))}
+          </div>
+        }
+      />
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <TextInput className="max-w-64" placeholder="Search by title" value={search} onChange={(e) => { setSearch(e.target.value); setPageNumber(1) }} aria-label="Search tasks" />
-        <Select className="max-w-48" value={status} onChange={(e) => { setStatus(e.target.value as ProjectTaskStatus | ''); setPageNumber(1) }} aria-label="Filter by status">
-          <option value="">All statuses</option>
-          {allTaskStatuses.map((s) => <option key={s} value={s}>{taskStatusLabel[s]}</option>)}
-        </Select>
-        <Checkbox label="Overdue only" checked={overdue} onChange={(e) => { setOverdue(e.target.checked); setPageNumber(1) }} />
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <TextInput
+          className="max-w-60"
+          placeholder="Search by title"
+          value={search}
+          onChange={(e) => reset(() => setSearch(e.target.value))}
+          aria-label="Search tasks"
+        />
+        <Button variant={overdue ? 'primary' : 'secondary'} size="sm" onClick={() => reset(() => setOverdue((v) => !v))} aria-pressed={overdue}>
+          Overdue only
+        </Button>
       </div>
 
       {query.isLoading && <Spinner />}
       {query.isError && <ErrorNotice error={query.error} onRetry={() => query.refetch()} />}
-      {query.data && (
-        query.data.items.length === 0 ? (
-          <EmptyState title="Nothing here" description="No task matches these filters. Tasks appear when a Team Leader or Project Manager assigns them to you." />
-        ) : (
-          <>
-            <TaskTable tasks={query.data.items} showProject />
-            <Pagination page={query.data} onChange={setPageNumber} />
-          </>
-        )
-      )}
+      {query.data && (query.data.items.length === 0 ? (
+        <EmptyState
+          title="Nothing here"
+          description="No task matches this. Tasks appear when a Team Leader or Project Manager assigns them to you."
+        />
+      ) : view === 'board' ? (
+        <TaskBoard tasks={query.data.items} showProject />
+      ) : (
+        <div className="card px-4 py-2">
+          <TaskTable tasks={query.data.items} showProject />
+          <Pagination page={query.data} onChange={setPageNumber} />
+        </div>
+      ))}
     </>
   )
 }

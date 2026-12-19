@@ -3,10 +3,10 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { reportsApi } from '@/api/dashboards'
 import { projectsApi } from '@/api/projects'
-import { StatusBar } from '@/components/tasks/StatusBar'
 import { TaskTable } from '@/components/tasks/TaskTable'
 import { ErrorNotice } from '@/components/ui/ErrorNotice'
 import { Field, Select, TextInput } from '@/components/ui/Field'
+import { FlowStrip } from '@/components/ui/FlowStrip'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Pagination } from '@/components/ui/Pagination'
 import { Section } from '@/components/ui/Section'
@@ -32,66 +32,101 @@ export function ReportsPage() {
   const overdue = useQuery({ queryKey: qk.report('overdue', { ...scope, overduePage }), queryFn: () => reportsApi.overdueTasks({ ...scope, pageNumber: overduePage, pageSize: 10 }) })
 
   const failed = [progress, status, priority, completion, overdue].find((q) => q.isError)
+  const peakPriority = Math.max(1, ...(priority.data?.map((p) => p.count) ?? [1]))
 
   return (
     <>
       <PageHeader title="Reports" description="System-wide figures, or narrowed to one project." />
 
-      <div className="mb-2 flex flex-wrap items-end gap-4">
-        <Field label="Project" className="w-64">
-          <Select value={projectId} onChange={(e) => { setProjectId(e.target.value); setOverduePage(1) }}>
-            <option value="">All projects</option>
-            {projects.data?.items.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </Select>
-        </Field>
-        <Field label="Completed from"><TextInput type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
-        <Field label="Completed to"><TextInput type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
-      </div>
+      <Section className="mb-3">
+        <div className="flex flex-wrap items-end gap-3">
+          <Field label="Project" className="w-64">
+            <Select value={projectId} onChange={(e) => { setProjectId(e.target.value); setOverduePage(1) }}>
+              <option value="">All projects</option>
+              {projects.data?.items.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </Select>
+          </Field>
+          <Field label="Completed from"><TextInput type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+          <Field label="Completed to"><TextInput type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+        </div>
+      </Section>
 
-      {failed && <ErrorNotice error={failed.error} />}
+      {failed && <div className="mb-3"><ErrorNotice error={failed.error} /></div>}
 
-      <div className="divide-y divide-line">
-        <Section title="Project progress">
-          {progress.isLoading ? <Spinner /> : (
-            <ul className="divide-y divide-line-soft">
-              {progress.data?.map((p) => (
-                <li key={p.projectId} className="py-3">
-                  <div className="flex justify-between gap-3 text-sm">
-                    <Link to={`/projects/${p.projectId}`} className="font-medium hover:text-brand hover:underline">{p.projectName}</Link>
-                    <span className="tabular-nums text-ink-soft">{p.completedTasks}/{p.totalTasks - p.cancelledTasks} · {p.progressPercent}%{p.overdueTasks > 0 && <span className="text-danger"> · {p.overdueTasks} overdue</span>}</span>
-                  </div>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line-soft"><div className="h-full rounded-full bg-st-done" style={{ width: `${p.progressPercent}%` }} /></div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Section>
-
-        <div className="grid gap-x-12 lg:grid-cols-2">
-          <Section title="Task status">{status.data ? <StatusBar counts={status.data} height={12} legend /> : <Spinner />}</Section>
-          <Section title="Task priority">
-            <ul className="divide-y divide-line-soft text-sm">
-              {priority.data?.map((p) => <li key={p.priority} className="flex justify-between py-2"><span>{priorityLabel[p.priority]}</span><span className="tabular-nums">{p.count}</span></li>)}
-            </ul>
-          </Section>
+      <div className="grid gap-4 xl:grid-cols-2">
+        <div className="xl:col-span-2">
+          {status.data && <FlowStrip counts={status.data} title="Task status" description="Every task in scope, by lifecycle state." />}
+          {status.isLoading && <Spinner />}
         </div>
 
-        <Section title="Employee task completion" description="Completed tasks inside the chosen dates, and the tasks each person still has open.">
-          {completion.data && completion.data.length === 0 && <p className="text-sm text-ink-faint">No assignments to report.</p>}
+        <Section title="Project progress" description="Completed tasks against everything that was not cancelled." flush>
+          {progress.isLoading && <Spinner />}
+          <ul className="divide-y divide-line-soft">
+            {progress.data?.map((p) => (
+              <li key={p.projectId} className="px-4 py-2.5">
+                <div className="flex items-baseline justify-between gap-3 text-[12.5px]">
+                  <Link to={`/projects/${p.projectId}`} className="truncate font-medium text-ink hover:text-brand hover:underline">{p.projectName}</Link>
+                  <span className="num shrink-0 font-semibold text-ink-soft">
+                    {p.completedTasks}/{p.totalTasks - p.cancelledTasks} · {p.progressPercent}%
+                  </span>
+                </div>
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-shell">
+                  <div className="h-full rounded-full bg-st-done" style={{ width: `${p.progressPercent}%` }} />
+                </div>
+                {p.overdueTasks > 0 && <p className="mt-1 text-[11px] font-medium text-danger">{p.overdueTasks} overdue</p>}
+              </li>
+            ))}
+            {progress.data?.length === 0 && <li className="px-4 py-3.5 text-[12.5px] text-ink-faint">No projects in scope.</li>}
+          </ul>
+        </Section>
+
+        <Section title="Task priority" description="How much of the work is urgent." flush>
+          <ul className="divide-y divide-line-soft">
+            {priority.data?.map((p) => (
+              <li key={p.priority} className="flex items-center gap-3 px-4 py-2.5">
+                <span className="w-20 shrink-0 text-[12.5px] text-ink-soft">{priorityLabel[p.priority]}</span>
+                <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-shell">
+                  <div className="h-full rounded-full bg-brand" style={{ width: `${(p.count / peakPriority) * 100}%` }} />
+                </div>
+                <span className="num w-6 text-right text-[12px] font-semibold">{p.count}</span>
+              </li>
+            ))}
+          </ul>
+        </Section>
+
+        <Section title="Employee task completion" description="Completed inside the chosen dates, and what each person still has open." flush>
+          {completion.data && completion.data.length === 0 && <p className="px-4 py-3.5 text-[12.5px] text-ink-faint">No assignments to report.</p>}
           {completion.data && completion.data.length > 0 && (
-            <table className="w-full text-sm">
-              <thead><tr className="text-left text-[13px] text-ink-faint"><th className="py-1 font-medium">Employee</th><th className="py-1 text-right font-medium">Completed</th><th className="py-1 text-right font-medium">Open</th></tr></thead>
-              <tbody>{completion.data.map((e) => <tr key={e.userId} className="border-t border-line-soft"><td className="py-2">{e.fullName}</td><td className="py-2 text-right tabular-nums">{e.completedTasks}</td><td className="py-2 text-right tabular-nums">{e.openTasks}</td></tr>)}</tbody>
+            <table className="w-full text-[12.5px]">
+              <thead>
+                <tr className="border-b border-line-soft text-left text-[11px] font-semibold uppercase tracking-[0.05em] text-ink-faint">
+                  <th className="px-4 py-2 font-semibold">Employee</th>
+                  <th className="py-2 text-right font-semibold">Completed</th>
+                  <th className="px-4 py-2 text-right font-semibold">Open</th>
+                </tr>
+              </thead>
+              <tbody>
+                {completion.data.map((e) => (
+                  <tr key={e.userId} className="border-b border-line-soft last:border-0">
+                    <td className="px-4 py-2">{e.fullName}</td>
+                    <td className="num py-2 text-right">{e.completedTasks}</td>
+                    <td className="num px-4 py-2 text-right">{e.openTasks}</td>
+                  </tr>
+                ))}
+              </tbody>
             </table>
           )}
         </Section>
 
-        <Section title="Overdue tasks">
-          {overdue.data && (overdue.data.items.length === 0 ? <p className="text-sm text-ink-faint">Nothing is overdue.</p> : (
-            <>
+        <Section title="Overdue tasks" description="The oldest late work first." flush>
+          {overdue.isLoading && <Spinner />}
+          {overdue.data && (overdue.data.items.length === 0 ? (
+            <p className="px-4 py-3.5 text-[12.5px] text-ink-faint">Nothing is overdue.</p>
+          ) : (
+            <div className="px-4 py-2">
               <TaskTable tasks={overdue.data.items} showProject />
               <Pagination page={overdue.data} onChange={setOverduePage} />
-            </>
+            </div>
           ))}
         </Section>
       </div>
