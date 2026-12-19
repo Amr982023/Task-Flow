@@ -39,7 +39,7 @@ export function Modal({ open, title, onClose, children, footer, size = 'md' }: M
   if (!open) return null
 
   return (
-    <div className="anim-fade fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 sm:items-center sm:p-6" onMouseDown={onClose}>
+    <div className="anim-fade fixed inset-0 z-50 flex items-end justify-center bg-ink/45 p-0 sm:items-center sm:p-6" onMouseDown={onClose}>
       <div
         ref={panelRef}
         role="dialog"
@@ -48,13 +48,13 @@ export function Modal({ open, title, onClose, children, footer, size = 'md' }: M
         tabIndex={-1}
         onMouseDown={(e) => e.stopPropagation()}
         className={clsx(
-          'anim-sheet flex max-h-[92vh] w-full flex-col rounded-t-sheet bg-surface shadow-xl sm:rounded-sheet',
+          'anim-sheet flex max-h-[92vh] w-full flex-col rounded-t-sheet bg-surface shadow-[var(--shadow-pop)] sm:rounded-sheet',
           widths[size],
         )}
       >
-        <div className="flex items-center justify-between border-b border-line-soft px-5 py-4">
-          <h2 id={titleId}>{title}</h2>
-          <button data-close aria-label="Close" onClick={onClose} className="rounded-control p-1.5 text-ink-soft hover:bg-line-soft">
+        <div className="flex items-center justify-between border-b border-line-soft px-5 py-3.5">
+          <h2 id={titleId} className="text-[14.5px]">{title}</h2>
+          <button data-close aria-label="Close" onClick={onClose} className="rounded-[7px] p-1.5 text-ink-faint hover:bg-shell hover:text-ink">
             <X className="h-4 w-4" />
           </button>
         </div>

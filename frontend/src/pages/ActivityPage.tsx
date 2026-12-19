@@ -6,6 +6,7 @@ import { ErrorNotice } from '@/components/ui/ErrorNotice'
 import { Select, TextInput } from '@/components/ui/Field'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Pagination } from '@/components/ui/Pagination'
+import { Section } from '@/components/ui/Section'
 import { Spinner } from '@/components/ui/Spinner'
 import { activityActionLabel, allActivityActions } from '@/lib/labels'
 import { qk } from '@/lib/queryKeys'
@@ -30,22 +31,24 @@ export function ActivityPage() {
     <>
       <PageHeader title="Activity log" description="Membership and role changes, reviews, cancellations, deletions and other important actions, kept for auditing." />
 
-      <div className="mb-4 flex flex-wrap items-end gap-3">
-        <Select className="max-w-56" value={action} onChange={(e) => { setAction(e.target.value as ActivityAction | ''); setPageNumber(1) }} aria-label="Filter by action">
+      <div className="mb-3 flex flex-wrap items-end gap-3">
+        <Select className="max-w-52" value={action} onChange={(e) => { setAction(e.target.value as ActivityAction | ''); setPageNumber(1) }} aria-label="Filter by action">
           <option value="">All actions</option>
           {allActivityActions.map((a) => <option key={a} value={a}>{activityActionLabel[a]}</option>)}
         </Select>
-        <label className="text-[13px] text-ink-soft">From <TextInput type="date" className="mt-1 w-40" value={from} onChange={(e) => { setFrom(e.target.value); setPageNumber(1) }} /></label>
-        <label className="text-[13px] text-ink-soft">To <TextInput type="date" className="mt-1 w-40" value={to} onChange={(e) => { setTo(e.target.value); setPageNumber(1) }} /></label>
+        <label className="text-[12px] text-ink-soft">From <TextInput type="date" className="mt-1 w-36" value={from} onChange={(e) => { setFrom(e.target.value); setPageNumber(1) }} /></label>
+        <label className="text-[12px] text-ink-soft">To <TextInput type="date" className="mt-1 w-36" value={to} onChange={(e) => { setTo(e.target.value); setPageNumber(1) }} /></label>
       </div>
 
       {query.isLoading && <Spinner />}
       {query.isError && <ErrorNotice error={query.error} onRetry={() => query.refetch()} />}
       {query.data && (
-        <>
-          <ActivityList items={query.data.items} />
-          <Pagination page={query.data} onChange={setPageNumber} />
-        </>
+        <Section flush>
+          <div className="px-4 py-1.5">
+            <ActivityList items={query.data.items} />
+          </div>
+          <div className="px-4 pb-3"><Pagination page={query.data} onChange={setPageNumber} /></div>
+        </Section>
       )}
     </>
   )

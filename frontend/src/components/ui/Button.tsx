@@ -12,15 +12,15 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-brand text-white hover:bg-brand-strong',
-  secondary: 'bg-surface text-ink border border-line hover:bg-canvas',
-  ghost: 'text-ink-soft hover:bg-line-soft hover:text-ink',
-  danger: 'bg-danger text-white hover:bg-[#8f1c12]',
+  primary: 'bg-brand text-white shadow-[0_1px_2px_rgba(81,69,214,0.35)] hover:bg-brand-strong',
+  secondary: 'border border-line bg-surface text-ink hover:bg-shell',
+  ghost: 'text-ink-soft hover:bg-shell hover:text-ink',
+  danger: 'bg-danger text-white hover:bg-[#b42318]',
 }
 
 const sizes: Record<Size, string> = {
-  sm: 'h-8 px-3 text-[13px]',
-  md: 'h-10 px-4 text-sm',
+  sm: 'h-7 rounded-[7px] px-2.5 text-[12px]',
+  md: 'h-9 rounded-[9px] px-3.5 text-[13px]',
 }
 
 export function Button({ variant = 'primary', size = 'md', loading, disabled, className, children, type = 'button', ...rest }: ButtonProps) {
@@ -29,7 +29,7 @@ export function Button({ variant = 'primary', size = 'md', loading, disabled, cl
       type={type}
       disabled={disabled || loading}
       className={clsx(
-        'inline-flex shrink-0 items-center justify-center gap-2 rounded-control font-medium transition-colors',
+        'inline-flex shrink-0 items-center justify-center gap-1.5 font-semibold transition-colors',
         'disabled:pointer-events-none disabled:opacity-50',
         variants[variant],
         sizes[size],
@@ -37,7 +37,7 @@ export function Button({ variant = 'primary', size = 'md', loading, disabled, cl
       )}
       {...rest}
     >
-      {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+      {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />}
       {children}
     </button>
   )

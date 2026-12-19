@@ -33,7 +33,7 @@ export function ProjectRequestsTab({ project, permissions, isAdmin }: { project:
   const hasPending = extensions.data?.some((e) => e.status === 'Pending')
 
   return (
-    <div className="divide-y divide-line">
+    <div className="flex flex-col gap-4">
       <Section title="Employee rejections" description="Employees can reject a task assigned to them, with a reason. A Team Leader decides what happens next.">
         {rejections.isLoading && <Spinner />}
         {rejections.isError && <ErrorNotice error={rejections.error} onRetry={() => rejections.refetch()} />}

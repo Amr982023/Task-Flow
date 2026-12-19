@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { Bell, FolderKanban, History, LayoutDashboard, ListChecks, LogOut, Menu, CalendarClock, BarChart3, Users, X } from 'lucide-react'
+import { Bell, ChevronDown, LogOut, Menu, Search, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { authApi } from '@/api/auth'
 import { notificationsApi } from '@/api/notifications'
@@ -15,9 +16,7 @@ import { useAuthStore } from '@/stores/authStore'
 interface NavEntry {
   to: string
   label: string
-  icon: typeof Bell
   end?: boolean
-  badge?: number
 }
 
 export function AppShell() {
@@ -27,6 +26,8 @@ export function AppShell() {
   const navigate = useNavigate()
   const location = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [accountOpen, setAccountOpen] = useState(false)
+  const [term, setTerm] = useState('')
 
   // Keep the stored profile fresh (a role may have changed since the last sign-in).
   const me = useQuery({ queryKey: qk.me, queryFn: authApi.me })
@@ -36,20 +37,22 @@ export function AppShell() {
   // The unread badge refreshes in the background.
   const unread = useQuery({ queryKey: qk.unreadCount, queryFn: notificationsApi.unreadCount, refetchInterval: 60_000 })
 
-  useEffect(() => setMenuOpen(false), [location.pathname])
+  useEffect(() => {
+    setMenuOpen(false)
+    setAccountOpen(false)
+  }, [location.pathname, location.search])
 
   const main: NavEntry[] = [
-    { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
-    { to: '/my-tasks', label: 'My tasks', icon: ListChecks },
-    { to: '/projects', label: 'Projects', icon: FolderKanban },
-    { to: '/notifications', label: 'Notifications', icon: Bell, badge: unread.data?.count },
+    { to: '/', label: 'Board', end: true },
+    { to: '/my-tasks', label: 'My tasks' },
+    { to: '/projects', label: 'Projects' },
   ]
 
   const admin: NavEntry[] = [
-    { to: '/users', label: 'Users', icon: Users },
-    { to: '/extension-requests', label: 'Extension requests', icon: CalendarClock },
-    { to: '/reports', label: 'Reports', icon: BarChart3 },
-    { to: '/activity', label: 'Activity log', icon: History },
+    { to: '/users', label: 'Users' },
+    { to: '/extension-requests', label: 'Extensions' },
+    { to: '/reports', label: 'Reports' },
+    { to: '/activity', label: 'Activity' },
   ]
 
   const signOut = () => {
@@ -57,88 +60,150 @@ export function AppShell() {
     navigate('/login', { replace: true })
   }
 
-  const renderLink = (item: NavEntry) => (
-    <NavLink
-      key={item.to}
-      to={item.to}
-      end={item.end}
-      className={({ isActive }) =>
-        clsx(
-          'flex items-center gap-3 rounded-control px-3 py-2 text-sm transition-colors',
-          isActive ? 'bg-rail-line text-white' : 'text-rail-text hover:bg-rail-line/60 hover:text-white',
-        )
-      }
-    >
-      <item.icon className="h-4 w-4 shrink-0" aria-hidden />
-      <span className="flex-1">{item.label}</span>
-      {!!item.badge && (
-        <span className="rounded-full bg-rail-accent px-1.5 text-[11px] font-semibold leading-5 text-rail">{item.badge}</span>
-      )}
+  const search = (e: FormEvent) => {
+    e.preventDefault()
+    const q = term.trim()
+    navigate(q ? `/my-tasks?search=${encodeURIComponent(q)}` : '/my-tasks')
+    setTerm('')
+  }
+
+  const linkClass = (isActive: boolean) =>
+    clsx(
+      'rounded-[8px] px-2.5 py-1.5 text-[12.5px] font-medium transition-colors',
+      isActive ? 'bg-brand-soft text-brand-strong' : 'text-ink-soft hover:bg-shell hover:text-ink',
+    )
+
+  const renderLinks = (items: NavEntry[]) =>
+    items.map((item) => (
+      <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => linkClass(isActive)}>
+        {item.label}
+      </NavLink>
+    ))
+
+  const brand = (
+    <NavLink to="/" className="flex shrink-0 items-center gap-2">
+      <span className="flex h-6 w-6 items-center justify-center gap-[2px] rounded-[7px] bg-brand">
+        <span className="block h-[7px] w-[2.5px] rounded-full bg-white" />
+        <span className="block h-[12px] w-[2.5px] rounded-full bg-white" />
+        <span className="block h-[9px] w-[2.5px] rounded-full bg-white" />
+      </span>
+      <span className="font-display text-[16.5px] font-bold tracking-[-0.03em] text-ink">TaskFlow</span>
     </NavLink>
   )
 
-  const sidebar = (
-    <div className="flex h-full flex-col bg-rail px-3 py-4">
-      <div className="mb-6 flex items-center gap-2.5 px-3">
-        <svg viewBox="0 0 32 32" className="h-7 w-7" aria-hidden>
-          <g fill="none" stroke="var(--color-rail-accent)" strokeWidth="2.8" strokeLinecap="round">
-            <path d="M6 10h10" /><path d="M6 16h15" /><path d="M6 22h20" />
-          </g>
-        </svg>
-        <span className="font-display text-lg font-semibold tracking-tight text-white">TaskFlow</span>
-      </div>
-
-      <nav className="flex flex-1 flex-col gap-1" aria-label="Main">
-        {main.map(renderLink)}
-        {isAdmin && (
-          <>
-            <p className="mb-1 mt-5 px-3 text-[13px] text-rail-text/60">Administration</p>
-            {admin.map(renderLink)}
-          </>
-        )}
-      </nav>
-
-      {user && (
-        <div className="mt-4 flex items-center gap-3 border-t border-rail-line px-3 pt-4">
-          <Avatar name={user.fullName} size={32} />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm text-white">{user.fullName}</p>
-            <p className="truncate text-[13px] text-rail-text/70">{systemRoleLabel[user.systemRole]}</p>
-          </div>
-          <button onClick={signOut} aria-label="Sign out" title="Sign out" className="rounded-control p-2 text-rail-text hover:bg-rail-line hover:text-white">
-            <LogOut className="h-4 w-4" />
-          </button>
-        </div>
-      )}
-    </div>
-  )
-
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[15rem_1fr]">
-      <aside className="sticky top-0 hidden h-screen lg:block">{sidebar}</aside>
+    <div className="min-h-screen bg-canvas">
+      <header className="sticky top-0 z-40 border-b border-line bg-surface">
+        <div className="flex h-14 items-center gap-3 px-3 sm:px-4 lg:px-6">
+          {brand}
 
-      <div className="flex items-center justify-between bg-rail px-4 py-3 lg:hidden">
-        <span className="font-display text-lg font-semibold text-white">TaskFlow</span>
-        <button aria-label="Open menu" onClick={() => setMenuOpen(true)} className="rounded-control p-2 text-white hover:bg-rail-line">
-          <Menu className="h-5 w-5" />
-        </button>
-      </div>
+          <nav aria-label="Main" className="ml-2 hidden items-center gap-0.5 md:flex">
+            {renderLinks(main)}
+            {isAdmin && <span aria-hidden className="mx-2 h-5 w-px bg-line" />}
+            {isAdmin && renderLinks(admin)}
+          </nav>
+
+          <div className="ml-auto flex items-center gap-2">
+            <form onSubmit={search} className="hidden lg:block">
+              <label className="flex h-[34px] w-[230px] items-center gap-2 rounded-[9px] border border-line bg-[#fbfbfd] px-2.5 focus-within:border-brand">
+                <Search className="h-3.5 w-3.5 text-ink-faint" aria-hidden />
+                <input
+                  value={term}
+                  onChange={(e) => setTerm(e.target.value)}
+                  placeholder="Search my tasks"
+                  aria-label="Search my tasks"
+                  className="min-w-0 flex-1 bg-transparent text-[12.5px] text-ink placeholder:text-ink-faint focus:outline-none"
+                />
+              </label>
+            </form>
+
+            <NavLink
+              to="/notifications"
+              aria-label={unread.data?.count ? `Notifications, ${unread.data.count} unread` : 'Notifications'}
+              className="relative flex h-[34px] w-[34px] items-center justify-center rounded-[9px] border border-line text-ink-soft hover:bg-shell hover:text-ink"
+            >
+              <Bell className="h-[15px] w-[15px]" aria-hidden />
+              {!!unread.data?.count && (
+                <span className="absolute -right-1 -top-1 rounded-full border-2 border-surface bg-brand px-1 text-[9.5px] font-bold leading-[14px] text-white">
+                  {unread.data.count > 99 ? '99+' : unread.data.count}
+                </span>
+              )}
+            </NavLink>
+
+            {user && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setAccountOpen((v) => !v)}
+                  aria-expanded={accountOpen}
+                  aria-haspopup="menu"
+                  className="flex h-[34px] items-center gap-2 rounded-[9px] border border-line pl-1 pr-2 hover:bg-shell"
+                >
+                  <Avatar name={user.fullName} size={24} />
+                  <span className="hidden text-[12.5px] font-medium text-ink sm:block">{user.fullName.split(' ')[0]}</span>
+                  <ChevronDown className="h-3.5 w-3.5 text-ink-faint" aria-hidden />
+                </button>
+
+                {accountOpen && (
+                  <>
+                    <div className="fixed inset-0 z-10" onClick={() => setAccountOpen(false)} aria-hidden />
+                    <div role="menu" className="anim-sheet absolute right-0 z-20 mt-1.5 w-56 rounded-[12px] border border-line bg-surface p-1.5 shadow-[var(--shadow-pop)]">
+                      <div className="px-2 py-2">
+                        <p className="truncate text-[12.5px] font-semibold text-ink">{user.fullName}</p>
+                        <p className="truncate text-[11.5px] text-ink-faint">{systemRoleLabel[user.systemRole]} · {user.email}</p>
+                      </div>
+                      <div className="my-1 h-px bg-line-soft" />
+                      <NavLink to="/notifications" className="flex items-center gap-2 rounded-[7px] px-2 py-1.5 text-[12.5px] text-ink-soft hover:bg-shell hover:text-ink">
+                        <Bell className="h-3.5 w-3.5" aria-hidden /> Notifications
+                      </NavLink>
+                      <button type="button" onClick={signOut} className="flex w-full items-center gap-2 rounded-[7px] px-2 py-1.5 text-left text-[12.5px] text-ink-soft hover:bg-shell hover:text-ink">
+                        <LogOut className="h-3.5 w-3.5" aria-hidden /> Sign out
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+
+            <button
+              type="button"
+              aria-label="Open menu"
+              onClick={() => setMenuOpen(true)}
+              className="flex h-[34px] w-[34px] items-center justify-center rounded-[9px] border border-line text-ink-soft md:hidden"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      </header>
 
       {menuOpen && (
-        <div className="anim-fade fixed inset-0 z-40 bg-ink/50 lg:hidden" onClick={() => setMenuOpen(false)}>
-          <aside className="anim-drawer h-full w-64" onClick={(e) => e.stopPropagation()}>
-            <button aria-label="Close menu" onClick={() => setMenuOpen(false)} className="absolute right-3 top-3 z-10 rounded-control p-2 text-white">
-              <X className="h-5 w-5" />
+        <div className="anim-fade fixed inset-0 z-50 bg-ink/45 md:hidden" onClick={() => setMenuOpen(false)}>
+          <nav
+            aria-label="Main"
+            onClick={(e) => e.stopPropagation()}
+            className="anim-panel ml-auto flex h-full w-64 flex-col gap-1 bg-surface p-3"
+          >
+            <div className="mb-2 flex items-center justify-between">
+              {brand}
+              <button aria-label="Close menu" onClick={() => setMenuOpen(false)} className="rounded-[7px] p-1.5 text-ink-faint">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            {[...main, ...(isAdmin ? admin : [])].map((item) => (
+              <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => clsx(linkClass(isActive), 'py-2')}>
+                {item.label}
+              </NavLink>
+            ))}
+            <button type="button" onClick={signOut} className="mt-auto rounded-[8px] px-2.5 py-2 text-left text-[12.5px] font-medium text-ink-soft hover:bg-shell">
+              Sign out
             </button>
-            {sidebar}
-          </aside>
+          </nav>
         </div>
       )}
 
-      <main className="min-w-0 px-4 py-6 sm:px-8 lg:px-10 lg:py-8">
-        <div className="mx-auto max-w-6xl">
-          <Outlet />
-        </div>
+      <main className={clsx(location.pathname.startsWith('/tasks/') ? 'h-[calc(100vh-3.5rem)] overflow-hidden' : 'mx-auto w-full max-w-[1380px] px-3 py-4 sm:px-5 lg:px-6 lg:py-5')}>
+        <Outlet />
       </main>
 
       <Toaster />

@@ -12,9 +12,10 @@ interface TabsProps {
   onChange: (id: string) => void
 }
 
+/** Segmented control: the whole set of views stays visible, the current one reads as a raised tab. */
 export function Tabs({ items, active, onChange }: TabsProps) {
   return (
-    <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-line">
+    <div role="tablist" className="inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-[10px] bg-shell p-[3px]">
       {items.map((item) => (
         <button
           key={item.id}
@@ -22,13 +23,13 @@ export function Tabs({ items, active, onChange }: TabsProps) {
           aria-selected={active === item.id}
           onClick={() => onChange(item.id)}
           className={clsx(
-            '-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors',
-            active === item.id ? 'border-brand text-brand' : 'border-transparent text-ink-soft hover:text-ink',
+            'flex items-center gap-1.5 whitespace-nowrap rounded-[7px] px-3 py-1.5 text-[12.5px] font-medium transition-colors',
+            active === item.id ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(16,24,40,0.08)]' : 'text-ink-faint hover:text-ink',
           )}
         >
           {item.label}
           {!!item.badge && (
-            <span className="rounded-full bg-st-review px-1.5 text-[11px] font-semibold leading-5 text-white">{item.badge}</span>
+            <span className="rounded-full bg-st-review px-1.5 text-[10px] font-bold leading-4 text-white">{item.badge}</span>
           )}
         </button>
       ))}

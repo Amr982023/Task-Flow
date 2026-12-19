@@ -15,10 +15,11 @@ import { UsersPage } from '@/pages/UsersPage'
 
 function NotFound() {
   return (
-    <div className="py-20">
-      <h1>This page does not exist</h1>
-      <p className="mt-2 text-ink-soft">The link may be old, or you may not have access to it.</p>
-      <Link to="/" className="mt-4 inline-block text-brand hover:underline">Back to the overview</Link>
+    <div className="mx-auto max-w-md py-20 text-center">
+      <p className="font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">404</p>
+      <h1 className="mt-1">This page does not exist</h1>
+      <p className="mt-2 text-[12.5px] text-ink-soft">The link may be old, or you may not have access to it.</p>
+      <Link to="/" className="mt-4 inline-block text-[12.5px] font-medium text-brand hover:underline">Back to the board</Link>
     </div>
   )
 }

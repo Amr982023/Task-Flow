@@ -49,7 +49,7 @@ export function ProjectSettingsTab({ project, permissions, isAdmin }: { project:
   })
 
   return (
-    <div className="divide-y divide-line">
+    <div className="flex flex-col gap-4">
       {isAdmin && (
         <Section title="Project details" description="Only an administrator can change the core information.">
           <form className="flex max-w-xl flex-col gap-4" onSubmit={handleSubmit((v) => save.mutate(v))} noValidate>
@@ -71,7 +71,7 @@ export function ProjectSettingsTab({ project, permissions, isAdmin }: { project:
           {permissions.canCompleteProject && project.status === 'Active' && <Button onClick={() => setCompleting(true)}>Complete project</Button>}
           {isAdmin && project.status !== 'Archived' && <Button variant="secondary" onClick={() => setConfirm('archive')}>Archive</Button>}
           {isAdmin && project.status === 'Archived' && <Button variant="secondary" onClick={() => setConfirm('reactivate')}>Reactivate</Button>}
-          {isAdmin && <Button variant="danger" onClick={() => setConfirm('delete')}>Delete project</Button>}
+          {isAdmin && <Button variant="secondary" className="text-danger hover:bg-danger-soft" onClick={() => setConfirm('delete')}>Delete project</Button>}
         </div>
         {!permissions.canCompleteProject && !isAdmin && <p className="text-sm text-ink-faint">Only the Project Manager or an administrator can change the project's lifecycle.</p>}
       </Section>

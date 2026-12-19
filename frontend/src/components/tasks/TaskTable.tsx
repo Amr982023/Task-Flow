@@ -10,41 +10,41 @@ interface TaskTableProps {
   showProject?: boolean
 }
 
+/** The list view of the board: same data, same pills, one row per task. */
 export function TaskTable({ tasks, showProject = false }: TaskTableProps) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[40rem] border-collapse text-sm">
+      <table className="w-full min-w-[38rem] border-collapse text-[12.5px]">
         <thead>
-          <tr className="border-b border-line text-left text-[13px] font-medium text-ink-faint">
-            <th className="py-2 pr-3 font-medium">Task</th>
-            <th className="px-3 py-2 font-medium">Status</th>
-            <th className="px-3 py-2 font-medium">Priority</th>
-            <th className="px-3 py-2 font-medium">Due</th>
-            <th className="py-2 pl-3 font-medium">Assigned to</th>
+          <tr className="border-b border-line-soft text-left text-[11px] font-semibold uppercase tracking-[0.05em] text-ink-faint">
+            <th className="py-2 pr-3 font-semibold">Task</th>
+            <th className="px-3 py-2 font-semibold">State</th>
+            <th className="px-3 py-2 font-semibold">Priority</th>
+            <th className="px-3 py-2 font-semibold">Due</th>
+            <th className="py-2 pl-3 font-semibold">Assigned to</th>
           </tr>
         </thead>
         <tbody>
           {tasks.map((task) => (
-            <tr key={task.id} className="border-b border-line-soft transition-colors hover:bg-surface">
-              <td className="max-w-[22rem] py-3 pr-3">
+            <tr key={task.id} className="border-b border-line-soft transition-colors last:border-0 hover:bg-[#fbfbfd]">
+              <td className="max-w-[22rem] py-2.5 pr-3">
                 <Link to={`/tasks/${task.id}`} className="block truncate font-medium text-ink hover:text-brand hover:underline">
                   {task.title}
                 </Link>
-                {showProject && <span className="text-[13px] text-ink-faint">{task.projectName}</span>}
+                <span className="font-display text-[10.5px] text-ink-faint">
+                  TF-{task.id}{showProject && ` · ${task.projectName}`}
+                </span>
               </td>
-              <td className="px-3 py-3"><StatusBadge status={task.status} /></td>
-              <td className="px-3 py-3"><PriorityBadge priority={task.priority} /></td>
-              <td className="whitespace-nowrap px-3 py-3">
+              <td className="px-3 py-2.5"><StatusBadge status={task.status} /></td>
+              <td className="px-3 py-2.5"><PriorityBadge priority={task.priority} /></td>
+              <td className="whitespace-nowrap px-3 py-2.5">
                 {task.dueDate ? (
-                  <span className={task.isOverdue ? 'font-medium text-danger' : 'text-ink-soft'}>
-                    {formatDate(task.dueDate)}
-                    {task.isOverdue && <span className="ml-1.5 rounded-[4px] bg-danger-soft px-1.5 py-0.5 text-[12px]">Overdue</span>}
-                  </span>
+                  <span className={task.isOverdue ? 'font-medium text-danger' : 'text-ink-soft'}>{formatDate(task.dueDate)}</span>
                 ) : (
                   <span className="text-ink-faint">No due date</span>
                 )}
               </td>
-              <td className="py-3 pl-3"><AssigneeStack assignees={task.assignees} /></td>
+              <td className="py-2.5 pl-3"><AssigneeStack assignees={task.assignees} /></td>
             </tr>
           ))}
         </tbody>
