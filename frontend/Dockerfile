@@ -4,7 +4,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 # The API address is baked into the bundle at build time.
-ARG VITE_API_URL=http://localhost:8080
+ARG VITE_API_URL=https://localhost:60393
 ENV VITE_API_URL=$VITE_API_URL
 RUN npm run build
 
