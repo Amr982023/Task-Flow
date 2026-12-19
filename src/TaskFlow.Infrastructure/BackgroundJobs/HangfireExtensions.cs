@@ -18,9 +18,12 @@ public static class HangfireExtensions
         var settings = GetSettings(configuration);
         if (!settings.Enabled) return services;
 
-        var connectionString = configuration.GetConnectionString("HangfireConnection")
-                               ?? configuration.GetConnectionString("DefaultConnection")
-                               ?? throw new InvalidOperationException("No connection string for Hangfire.");
+        // appsettings.json ships these keys as empty strings, and "" is not null, so a plain ?? never falls back.
+        var connectionString = configuration.GetConnectionString("HangfireConnection");
+        if (string.IsNullOrWhiteSpace(connectionString))
+            connectionString = configuration.GetConnectionString("DefaultConnection");
+        if (string.IsNullOrWhiteSpace(connectionString))
+            throw new InvalidOperationException("No connection string for Hangfire.");
 
         services.AddHangfire(config => config
             .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
